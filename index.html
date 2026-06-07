@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>反转球球 - Flip Gravity</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="bgLayer" class="bg-layer"></div>
+    <!-- 游戏画布 -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- UI 层 -->
+    <div id="uiLayer" class="ui-overlay">
+        <!-- 分数面板 -->
+        <div class="score-panel">
+            <div class="score-item">
+                <span class="label">分数</span>
+                <span id="scoreValue" class="value">0</span>
+            </div>
+            <div class="score-item">
+                <span class="label">层数</span>
+                <span id="layerValue" class="value">0</span>
+            </div>
+            <div class="score-item best">
+                <span class="label">🏆 最高</span>
+                <span id="bestLayerValue" class="value">0</span>
+            </div>
+        </div>
+
+        <!-- 连击指示器 -->
+        <div id="comboIndicator" class="combo-indicator hidden">
+            <span class="multiplier">x1.0</span>
+        </div>
+
+        <!-- 开始菜单 -->
+        <div id="startMenu" class="menu-panel menu-start">
+            <h1 class="game-title">反转球球</h1>
+            <p class="game-subtitle">Flip Gravity</p>
+            <p class="game-tagline">克服重力，也突破固有思维</p>
+            <div class="menu-actions">
+                <button id="startBtn" class="btn btn-primary">开始游戏</button>
+                <button id="guideBtn" class="btn btn-secondary">新手导航</button>
+            </div>
+            <div class="best-record">
+                <span>最高层数: <strong id="menuBestLayer">0</strong></span>
+                <span>最高分数: <strong id="menuBestScore">0</strong></span>
+            </div>
+        </div>
+
+        <div id="guidePanel" class="menu-panel menu-guide hidden" role="dialog" aria-label="新手导航">
+            <h2 class="panel-title">新手导航</h2>
+            <div class="guide-content">
+                <div class="guide-line">重力反转，小球向上推进。</div>
+                <div class="guide-line">左右滑动（或拖动）旋转圆盘，让小球落在安全区停留等待，或快速通过缺口。</div>
+                <div class="guide-line">千万不要碰到禁区，碰到即失败。</div>
+            </div>
+            <div class="menu-actions">
+                <button id="guideCloseBtn" class="btn btn-primary">我知道了</button>
+            </div>
+        </div>
+
+        <!-- 游戏结束面板 -->
+        <div id="gameOverPanel" class="menu-panel menu-over hidden">
+            <h2 class="panel-title">游戏结束</h2>
+            <div class="result-stats">
+                <div class="stat">
+                    <span class="stat-label">本局分数</span>
+                    <span id="finalScore" class="stat-value">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">到达层数</span>
+                    <span id="finalLayer" class="stat-value">0</span>
+                </div>
+            </div>
+            <button id="restartBtn" class="btn btn-primary">🔄 重来</button>
+            <button id="reviveBtn" class="btn btn-secondary hidden">💚 复活</button>
+        </div>
+
+        <button id="soundBtn" class="btn-sound" aria-label="音效">🔊</button>
+
+        <div id="soundPanel" class="sound-panel hidden" role="dialog" aria-label="音效选择">
+            <div class="sound-panel-header">
+                <div class="sound-title">音效</div>
+                <button id="soundCloseBtn" class="sound-close" aria-label="关闭">✕</button>
+            </div>
+            <div class="sound-rows">
+                <div class="sound-row">
+                    <div class="sound-row-title">破碎音效</div>
+                    <button id="diskBreakSoundToggleBtn" class="sound-toggle" aria-label="破碎音效开关">🔊</button>
+                </div>
+                <div class="sound-row">
+                    <div class="sound-row-title">夸奖音效</div>
+                    <button id="praiseSoundToggleBtn" class="sound-toggle" aria-label="夸奖音效开关">🔊</button>
+                </div>
+            </div>
+            <div class="sound-options">
+                <button class="sound-option" data-src="audio/仙女下凡.mp3">仙女下凡</button>
+                <button class="sound-option" data-src="audio/冰块碎裂.mp3">冰块碎裂</button>
+                <button class="sound-option" data-src="audio/哇什么情况.mp3">哇什么情况</button>
+            </div>
+        </div>
+
+        <button id="skinBtn" class="btn-skin" aria-label="皮肤">🎨</button>
+
+        <div id="skinPanel" class="skin-panel hidden" role="dialog" aria-label="皮肤选择">
+            <div class="skin-panel-header">
+                <div class="skin-title">皮肤</div>
+                <button id="skinCloseBtn" class="skin-close" aria-label="关闭">✕</button>
+            </div>
+            <div class="skin-section">
+                <div class="skin-section-title">圆盘皮肤</div>
+                <div class="skin-options" data-category="disk">
+                    <button class="skin-option" data-value="blue" aria-label="蓝"></button>
+                    <button class="skin-option" data-value="green" aria-label="绿"></button>
+                    <button class="skin-option" data-value="purple" aria-label="紫"></button>
+                    <button class="skin-option" data-value="random" aria-label="随机"></button>
+                </div>
+            </div>
+            <div class="skin-section">
+                <div class="skin-section-title">圆球皮肤</div>
+                <div class="skin-options" data-category="ball">
+                    <button class="skin-option" data-value="yellow" aria-label="亮黄"></button>
+                    <button class="skin-option" data-value="mint" aria-label="薄荷"></button>
+                    <button class="skin-option" data-value="magenta" aria-label="品红"></button>
+                    <button class="skin-option" data-value="random" aria-label="随机"></button>
+                </div>
+            </div>
+            <div class="skin-section">
+                <div class="skin-section-title">圆柱体皮肤</div>
+                <div class="skin-options" data-category="cylinder">
+                    <button class="skin-option" data-value="gray" aria-label="浅浅灰"></button>
+                    <button class="skin-option" data-value="steelBlue" aria-label="浅灰"></button>
+                    <button class="skin-option" data-value="dark" aria-label="黑"></button>
+                    <button class="skin-option" data-value="random" aria-label="随机"></button>
+                </div>
+            </div>
+            <div class="skin-section">
+                <div class="skin-section-title">背景皮肤</div>
+                <div class="skin-options" data-category="background">
+                    <button class="skin-option" data-value="default" aria-label="默认"></button>
+                    <button class="skin-option" data-value="macaron" aria-label="马卡龙渐变"></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 横屏提示 -->
+    <div id="orientationWarning" class="orientation-warning hidden">
+        <div class="warning-content">
+            <span class="rotate-icon">📱</span>
+            <p>请竖屏游玩</p>
+        </div>
+    </div>
+
+    <!-- 游戏脚本 -->
+    <!-- 按依赖顺序加载 -->
+    <script src="Config.js"></script>
+    <script src="js/three.min.js"></script>
+    <script src="js/Utils.js"></script>
+    <script src="js/Ball.js"></script>
+    <script src="js/World.js"></script>
+    <script src="js/InputHandler.js"></script>
+    <script src="js/Gravity.js"></script>
+    <script src="js/Effects.js"></script>
+    <script src="js/Audio.js"></script>
+    <script src="js/ScoreManager.js"></script>
+    <script src="js/Renderer3D.js"></script>
+    <script src="js/Game.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
